@@ -1,0 +1,83 @@
+services:
+
+  #-----------------------------------------
+  #Postgres
+  #-----------------------------------------
+  postgress:
+    image: postgres:17
+    container_name: postgres_cse412
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: musliquary_db
+    
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d musliquary_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    
+    restart: unless-stopped
+
+  #-----------------------------------------
+  #pgAdmin
+  #-----------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:9.19
+    container_name: pgadmin
+
+    restart: unless-stopped
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?Set PGADMIN_EMAIL in .env}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD in .env}
+
+    ports:
+      - "127.0.0.1:5050:80"
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    
+    depends_on:
+      postgress:
+        condition: service_healthy
+
+  #-----------------------------------------
+  #Dotnet MVC
+  #-----------------------------------------
+  mvc:
+    build:
+      context:  ./musliquary
+      dockerfile: Dockerfile
+    
+    container_name: mvc
+
+    restart: unless-stopped
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+
+      ConnectionStrings__DefaultConnection: "Host=postgress;Port=5432;Database=musliquary_db;Username=postgres;Password=${POSTGRES_PASSWORD}"
+    
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    depends_on:
+      postgress:
+        condition: service_healthy
+
+  #-----------------------------------------
+  #Persistent Vols
+  #-----------------------------------------
+volumes:
+  postgres_data:
+  pgadmin_data:
