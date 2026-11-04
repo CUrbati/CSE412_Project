@@ -1,0 +1,26 @@
+CREATE TABLE IF NOT EXISTS music_maker(
+
+    mid VARCHAR(36) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    country VARCHAR(255) NOT NULL
+
+)
+
+CREATE TABLE IF NOT EXISTS artist(
+
+    mid VARCHAR(36) PRIMARY KEY,
+    gender VARCHAR(10) NULL,
+    birth_date DATE NULL,
+    FOREIGN KEY (mid) REFERENCES music_maker(mid) ON DELETE CASCADE
+
+)
+
+CREATE TABLE IF NOT EXISTS band(
+
+    mid VARCHAR(36) PRIMARY KEY,
+    formed_date DATE NULL,
+    FOREIGN KEY (mid) REFERENCES music_maker(mid) ON DELETE CASCADE
+)
+
+
+
