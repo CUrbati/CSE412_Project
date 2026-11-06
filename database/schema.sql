@@ -37,3 +37,24 @@ CREATE TABLE IF NOT EXISTS part_of (
     FOREIGN KEY (band_mid) REFERENCES band(mid) ON DELETE CASCADE,
     FOREIGN KEY (artist_mid) REFERENCES artist(mid) ON DELETE CASCADE
 )
+    
+CREATE TABLE IF NOT EXISTS genre(
+    gid VARCHAR(36) NOT NULL PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS song(
+    rid VARCHAR(36) NOT NULL PRIMARY KEY,
+    recording_date VARCHAR(20) NULL,
+    isrc VARCHAR(12) NULL,
+    country VARCHAR(255) NULL,
+    gid VARCHAR(36) NOT NULL,
+    FOREIGN KEY (gid) REFERENCES genre(gid)
+);
+
+CREATE TABLE IF NOT EXISTS made_by (
+    rid VARCHAR(36) NOT NULL,
+    maker_mid VARCHAR(36) NOT NULL,
+    PRIMARY KEY (rid, maker_mid),
+    FOREIGN KEY (rid)  REFERENCES song(rid) ON DELETE CASCADE,
+    FOREIGN KEY (maker_mid) REFERENCES music_maker(mid) ON DELETE CASCADE
+);
