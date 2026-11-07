@@ -8,6 +8,7 @@ random.seed(42)
 NUM_GENRES = 30
 NUM_SONGS = 300
 NUM_MAKERS = 60
+NUM_BANDS = 15
 
 genres = [str(uuid.uuid4()) for _ in range(NUM_GENRES)]
 makers = [str(uuid.uuid4()) for _ in range(NUM_MAKERS)]
@@ -18,6 +19,10 @@ def sql(value):
     return "'" + str(value).replace("'", "''") + "'"
 
 with open("synthetic_seed.sql", "w", encoding="utf-8") as f:
+
+    f.write("TRUNCATE TABLE"
+    "genre, music_maker, artist, band, part_of, song, playlist, made_by RESTART IDENTITY CASCADE;\n")
+
 
     # Genrate rows for genres table
     for gid in genres:
@@ -31,6 +36,40 @@ with open("synthetic_seed.sql", "w", encoding="utf-8") as f:
         f.write(
             f"INSERT INTO music_maker (mid, name, country) VALUES ({sql(mid)}, {sql('Artist ' + str(i+1))}, {sql(country)});\n"
         )
+
+        #Generate Arist table
+        if( i <= NUM_MAKERS - NUM_BANDS):
+            birth_date = (
+                date(1950, 1, 1)
+                + timedelta(days=random.randint(0, 20000))
+            ).isoformat()
+
+            gender = random.choice(["Male", "Female", "Other"])
+
+            f.write(
+                f"INSERT INTO artist (mid, gender, birth_date) VALUES ({sql(mid)}, {sql(gender)}, {sql(birth_date)});\n"
+            )
+
+        #Generate Band table
+        else:
+            formed_date = (
+                date(1970, 1, 1)
+                + timedelta(days=random.randint(0, 20000))
+            ).isoformat()
+
+            f.write(
+                f"INSERT INTO band (mid, formed_date) VALUES ({sql(mid)}, {sql(formed_date)});\n"
+            )
+
+    #Generate junction table Part_of for the many-to-many relationship between bands and artists
+    for i in range(NUM_BANDS):
+        band_mid = makers[NUM_MAKERS - NUM_BANDS + i]
+        artist_mids = random.sample(makers[:NUM_MAKERS - NUM_BANDS], random.randint(1, 5))
+        for artist_mid in artist_mids:
+            f.write(
+                f"INSERT INTO part_of (band_mid, artist_mid) VALUES ({sql(band_mid)}, {sql(artist_mid)});\n"
+            )
+    
 
     # Generate Song table rows
     for i in range(NUM_SONGS):
