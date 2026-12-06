@@ -27,8 +27,11 @@ CREATE TABLE IF NOT EXISTS band(
 */
 CREATE TABLE IF NOT EXISTS part_of (
 
-    begin_date DATE NULL,
-    end_date DATE NULL,
+    /*
+    Updated from date to string to capture more information.
+    */
+    begin_date VARCHAR(36) NULL,
+    end_date VARCHAR(36) NULL,
 
     band_mid VARCHAR(36),
     artist_mid VARCHAR(36),

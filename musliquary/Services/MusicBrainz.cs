@@ -18,6 +18,34 @@ public class MusicBrainz
     }
 
 
+    public async Task fillInMadeBy(string mid, string rid)
+    {
+        if(!string.IsNullOrWhiteSpace(mid) || !string.IsNullOrWhiteSpace(rid))
+        {
+            string sqlMadeBy = """
+            
+            INSERT INTO made_by (rid, maker_mid) VALUES
+            (@rid, @mid) ON CONFLICT (rid, maker_mid) DO NOTHING;
+
+            """;
+            await using var connection = db.CreateConnection();
+
+            await connection.OpenAsync();
+
+            await using var madeByCommand = new NpgsqlCommand(sqlMadeBy, connection);
+
+            madeByCommand.Parameters.Add("rid", NpgsqlDbType.Varchar)
+                .Value = (object?) rid;
+
+            madeByCommand.Parameters.Add("mid", NpgsqlDbType.Varchar)
+            .Value = (object?) mid;
+
+            int insert = await madeByCommand.ExecuteNonQueryAsync();  
+        }
+
+
+
+    }
 
     public async Task insertSong(MiniArtist artist)
     {
@@ -182,6 +210,8 @@ public class MusicBrainz
             .Value = (object?) song.isrcs?.FirstOrDefault() ?? DBNull.Value;
 
             int insert = await songCommand.ExecuteNonQueryAsync();
+
+            await fillInMadeBy(artist.Mid, song.rid);
 
 
         }
@@ -494,8 +524,7 @@ public class MusicBrainz
 
         long result = Convert.ToInt64(await command.ExecuteScalarAsync());
 
-        MiniArtist test = new();
-
+        await fillInMadeBy("a74b1b7f-71a5-4011-9441-d0b5e4122711", "3752b128-1333-4144-b394-9cf34c16125c");
 
 
         if(result >= 50)
