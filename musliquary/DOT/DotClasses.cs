@@ -7,6 +7,21 @@ public class MiniArtist
 
 }
 
+public class SongDot
+{
+    
+}
+
+public class GenreDot
+{
+    [JsonPropertyName("id")]
+    public string gid {get; set;}
+
+    [JsonPropertyName("name")]
+    public string name {get; set;}
+
+}
+
 public class MusicMakersDOT
 {
     [JsonPropertyName("id")]
