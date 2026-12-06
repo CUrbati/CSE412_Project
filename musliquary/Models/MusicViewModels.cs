@@ -59,3 +59,20 @@ public class SongsViewModel
     public List<SongRow> Songs { get; set; } = new();
     public List<PlaylistOption> Playlists { get; set; } = new();
 }
+
+public class ArtistLikeCount
+{
+    public string Name { get; set; } = "";
+    public long Likes { get; set; }
+}
+
+public class AnalyticsViewModel
+{
+    public long Playlists { get; set; }
+    public long PlaylistSongs { get; set; }
+    public long LikedSongs { get; set; }
+    public List<ArtistLikeCount> TopArtists { get; set; } = new();
+    public string? TopGenre { get; set; }
+    public string? TopLocation { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+}
