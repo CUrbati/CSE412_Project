@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS music_maker(
 
     mid VARCHAR(36) PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
-    country VARCHAR(255) NOT NULL
+    country VARCHAR(255) NULL
 
 );
 
