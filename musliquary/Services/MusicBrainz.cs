@@ -18,6 +18,129 @@ public class MusicBrainz
 
 
 
+    public async Task insertSong(MiniArtist artist)
+    {
+        
+        if(artist.Mid == " " || artist.Mid == null)
+        {
+            Console.WriteLine("Ooops, we had an issue");
+            return;
+        }
+
+
+    }
+
+    public async Task insertGenre()
+    {
+        
+        int offset = 0;
+        int limit = 100;
+        int sizeOfResponse = 100;
+
+        while( sizeOfResponse >= limit)
+        {
+            
+            string url = $"https://musicbrainz.org/ws/2/genre/all?fmt=json&limit=100&offset={offset}";
+
+            using HttpClient client = new HttpClient();
+
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "CSE412MusicApp/1.0 (curbati@asu.edu)");
+
+            client.Timeout = TimeSpan.FromSeconds(30);
+
+            const int retireAmount = 5;
+
+            int attempts = 0;
+
+            string json_data = "";
+
+            for (int attempt = 1; attempt <= retireAmount; attempt++)
+            {
+                try
+                {
+                    using var response = await client.GetAsync(url);
+
+                    Console.WriteLine($"Status: {response.StatusCode}");
+                    Console.WriteLine($"Content: {response.Content.Headers.ContentType}");
+
+                    json_data= await response.Content.ReadAsStringAsync();
+
+                    Console.WriteLine(json_data);
+
+                    response.EnsureSuccessStatusCode();
+
+                    break;
+
+
+                }catch(HttpRequestException ex)
+                    when (ex.StatusCode != HttpStatusCode.Accepted
+                        && attempt < retireAmount)
+                {
+                    
+                    Console.WriteLine("MusicBrainz is failing genre");
+
+                    await Task.Delay(5000);
+
+
+                }
+
+            }
+            
+            if(attempts >= 4)
+            {
+                
+                Console.WriteLine("MusicBrainz hates us");
+                return;
+
+            }
+
+            using JsonDocument doc = JsonDocument.Parse(json_data);
+
+            var gen = doc.RootElement
+                .GetProperty("genres")
+                .Deserialize<List<GenreDot>>() ?? new();
+
+            sizeOfResponse = gen.Count;
+
+            await using var connection = db.CreateConnection();
+
+            await connection.OpenAsync();
+
+            foreach(var genre in gen)
+            {
+                
+
+
+                string sqlGen = """
+                
+                INSERT INTO genre (gid, name) VALUES
+                (@gid, @name) ON CONFLICT (gid) DO NOTHING;
+                
+                """;
+
+                await using var command =
+                new NpgsqlCommand(sqlGen, connection);
+
+                command.Parameters.Add("gid", NpgsqlDbType.Varchar)
+                .Value = (object?) genre.gid;
+
+                command.Parameters.Add("name", NpgsqlDbType.Varchar)
+                .Value = (object?) genre.name;
+
+                int insert = await command.ExecuteNonQueryAsync();
+
+            }
+
+            offset = offset + 100;
+
+            await Task.Delay(1500);     
+
+        }
+
+
+    }
+
     public async Task insertAristsOrBand(MiniArtist artist)
     {
         
@@ -211,6 +334,7 @@ public class MusicBrainz
 
         long result = Convert.ToInt64(await command.ExecuteScalarAsync());
 
+
         if(result >= 50)
         {
             Console.WriteLine("We got top 50 already");
@@ -285,10 +409,13 @@ public class MusicBrainz
             await Task.Delay(1500);     
         }
 
+        await insertGenre();
+
         
 
-
     }
+
+    
 
 
 }
