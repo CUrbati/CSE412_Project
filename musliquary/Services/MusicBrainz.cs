@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection.Metadata;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Transactions;
@@ -27,7 +28,163 @@ public class MusicBrainz
             return;
         }
 
+        string url = $"https://musicbrainz.org/ws/2/recording?query=arid:{artist.Mid}+AND+isrc:*&fmt=json&limit=10";
+
+        using HttpClient client = new HttpClient();
+
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "CSE412MusicApp/1.0 (curbati@asu.edu)");
+
+        client.Timeout = TimeSpan.FromSeconds(30);
+
+        const int retireAmount = 5;
+
+        int attempts = 0;
+
+        string json_data = "";
+
+        for (int attempt = 1; attempt <= retireAmount; attempt++)
+        {
+            try
+            {
+                using var response = await client.GetAsync(url);
+
+                Console.WriteLine($"Status: {response.StatusCode}");
+                Console.WriteLine($"Content: {response.Content.Headers.ContentType}");
+
+                json_data= await response.Content.ReadAsStringAsync();
+
+                Console.WriteLine(json_data);
+
+                response.EnsureSuccessStatusCode();
+
+                break;
+
+
+            }catch(HttpRequestException ex)
+                when (ex.StatusCode != HttpStatusCode.Accepted
+                    && attempt < retireAmount)
+            {
+                
+                Console.WriteLine("MusicBrainz is failing");
+
+                await Task.Delay(5000);
+
+
+            }
+
+            await Task.Delay(1500);
+
+        }
         
+        if(attempts >= 4)
+        {
+            
+            Console.WriteLine("MusicBrainz hates us");
+            return;
+
+        }
+
+        using JsonDocument doc = JsonDocument.Parse(json_data);
+
+        List<SongDot> songs = doc.RootElement
+            .GetProperty("recordings")
+            .Deserialize<List<SongDot>>() ?? new(); 
+        
+        await using var connection = db.CreateConnection();
+
+        await connection.OpenAsync();
+
+
+
+        string sqlFindgenre = """
+        
+        SELECT gid FROM genre WHERE
+        name LIKE @name LIMIT 1;
+
+        """;
+
+
+
+        string sqlSong ="""
+        INSERT INTO song (rid, recording_date, isrc, country, gid, name)
+        VALUES (@rid, @recording_date, @isrc, @country, @gid, @name)
+        ON CONFLICT (rid) DO NOTHING;
+        """;
+
+        foreach(var song in songs)
+        {
+
+            string? gid = "911c7bbb-172d-4df8-9478-dbff4296e791";
+            
+            var tagsOrdered = song.tags?
+            .OrderByDescending(c => c.count)
+            .ToList() ?? new();
+
+            foreach(var tag in tagsOrdered)
+            {
+                
+
+                await using var genCommand = new NpgsqlCommand(sqlFindgenre, connection);
+
+                genCommand.Parameters.AddWithValue("name", $"%{tag.name}%");
+
+                var temp = (await genCommand.ExecuteScalarAsync())?.ToString();
+
+                if(gid != null)
+                {
+                    Console.WriteLine($"Gid:{gid}");
+                    gid = temp;
+                    break;
+
+                }
+                
+            }
+            
+            //Get country
+            await using var getCountry = new NpgsqlCommand(
+                $"""
+                SELECT country FROM music_maker WHERE mid='{artist.Mid}' 
+                """,
+                connection
+            );
+
+            string? country = (await getCountry.ExecuteScalarAsync()) as string;
+
+
+            await using var songCommand = new NpgsqlCommand(sqlSong, connection);
+
+            //Something dumb is happening. gid is some how becoming null. 
+            if(string.IsNullOrWhiteSpace(gid))
+            {
+                gid = "911c7bbb-172d-4df8-9478-dbff4296e791";
+            }
+
+            songCommand.Parameters.Add("gid", NpgsqlDbType.Varchar)
+            .Value = (object?) gid;
+
+            songCommand.Parameters.Add("name", NpgsqlDbType.Varchar)
+            .Value = (object?) song.name ?? DBNull.Value;
+            
+            songCommand.Parameters.Add("rid", NpgsqlDbType.Varchar)
+            .Value = (object?) song.rid;
+
+            songCommand.Parameters.Add("recording_date", NpgsqlDbType.Varchar)
+            .Value = (object?) song.releaseDate ?? DBNull.Value;
+
+            songCommand.Parameters.Add("name", NpgsqlDbType.Varchar)
+            .Value = (object?) song.name ?? DBNull.Value;
+
+            songCommand.Parameters.Add("country", NpgsqlDbType.Varchar)
+            .Value = (object?) country ?? DBNull.Value;
+
+            songCommand.Parameters.Add("isrc", NpgsqlDbType.Varchar)
+            .Value = (object?) song.isrcs?.FirstOrDefault() ?? DBNull.Value;
+
+            int insert = await songCommand.ExecuteNonQueryAsync();
+
+
+        }
 
 
     }
@@ -87,6 +244,7 @@ public class MusicBrainz
 
                 }
 
+                await Task.Delay(1500);
             }
             
             if(attempts >= 4)
@@ -336,6 +494,9 @@ public class MusicBrainz
 
         long result = Convert.ToInt64(await command.ExecuteScalarAsync());
 
+        MiniArtist test = new();
+
+
 
         if(result >= 50)
         {
@@ -390,7 +551,7 @@ public class MusicBrainz
         }
 
 
-        
+        await insertGenre();
 
         
 
@@ -411,7 +572,18 @@ public class MusicBrainz
             await Task.Delay(1500);     
         }
 
-        await insertGenre();
+
+        for(int i = 0; i < list_of_songs.Count; i++)
+        {
+            Console.WriteLine("Testing song");
+            await insertSong(list_of_songs[i]);
+            Console.WriteLine("Testing song success");  
+            await Task.Delay(1500); 
+        }
+
+
+
+        
 
         
 
