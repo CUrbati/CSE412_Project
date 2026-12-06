@@ -1,0 +1,41 @@
+@model musliquary.Models.PlaylistDetails
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<h1>@Model.Name</h1>
+<p>@Model.Description</p>
+
+<p>
+    <a asp-controller="Songs" asp-action="Index" class="btn btn-primary">Browse songs to add</a>
+    <a asp-action="Index" class="btn btn-link">Back to playlists</a>
+</p>
+
+@if (Model.Songs.Count == 0)
+{
+    <p>This playlist has no songs yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>#</th><th>ISRC</th><th>Artist(s)</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var s in Model.Songs)
+        {
+            <tr>
+                <td>@s.Position</td>
+                <td>@s.Isrc</td>
+                <td>@s.Artists</td>
+                <td>
+                    <form asp-action="RemoveSong" asp-route-id="@Model.Id" method="post">
+                        <input type="hidden" name="rid" value="@s.Rid" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

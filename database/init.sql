@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS music_maker(
 
     mid VARCHAR(36) PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
-    country VARCHAR(255) NOT NULL
+    country VARCHAR(255) NULL
 
 );
 
@@ -103,3 +103,10 @@ CREATE TABLE IF NOT EXISTS playlist_song (playlist_id INTEGER NOT NULL REFERENCE
 CREATE TABLE IF NOT EXISTS liked_song (uid INTEGER NOT NULL REFERENCES users(uid) ON DELETE CASCADE, rid VARCHAR(36) NOT NULL REFERENCES song(rid) ON DELETE CASCADE, liked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (uid, rid));
 CREATE INDEX IF NOT EXISTS idx_playlist_song_rid ON playlist_song(rid);
 CREATE INDEX IF NOT EXISTS idx_liked_song_rid ON liked_song(rid);
+
+CREATE OR REPLACE VIEW v_playlist_summary AS
+SELECT p.playlist_id, p.uid, p.name, p.description, p.created_at,
+       COUNT(ps.rid) AS song_count
+FROM playlist p
+LEFT JOIN playlist_song ps ON ps.playlist_id = p.playlist_id
+GROUP BY p.playlist_id, p.uid, p.name, p.description, p.created_at;

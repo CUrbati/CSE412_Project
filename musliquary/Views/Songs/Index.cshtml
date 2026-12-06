@@ -1,0 +1,58 @@
+@model musliquary.Models.SongsViewModel
+@{
+    ViewData["Title"] = "Songs";
+}
+
+<h1>Songs</h1>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search ISRC or artist" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+<table class="table">
+    <thead>
+        <tr><th>ISRC</th><th>Artist(s)</th><th>Country</th><th>Like</th><th>Add to playlist</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var s in Model.Songs)
+    {
+        <tr>
+            <td>@s.Isrc</td>
+            <td>@s.Artists</td>
+            <td>@s.Country</td>
+            <td>
+                <form asp-action="@(s.Liked ? "Unlike" : "Like")" method="post">
+                    <input type="hidden" name="rid" value="@s.Rid" />
+                    <input type="hidden" name="q" value="@Model.Query" />
+                    <button type="submit" class="btn btn-sm @(s.Liked ? "btn-danger" : "btn-outline-danger")">@(s.Liked ? "Unlike" : "Like")</button>
+                </form>
+            </td>
+            <td>
+                @if (Model.Playlists.Count == 0)
+                {
+                    <span class="text-muted">Create a playlist first</span>
+                }
+                else
+                {
+                    <form asp-action="AddToPlaylist" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="rid" value="@s.Rid" />
+                        <input type="hidden" name="q" value="@Model.Query" />
+                        <select name="playlistId" class="form-select form-select-sm">
+                            @foreach (var p in Model.Playlists)
+                            {
+                                <option value="@p.Id">@p.Name</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Add</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
