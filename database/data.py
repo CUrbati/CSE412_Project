@@ -20,7 +20,7 @@ def sql(value):
 
 with open("synthetic_seed.sql", "w", encoding="utf-8") as f:
 
-    f.write("TRUNCATE TABLE"
+    f.write("TRUNCATE TABLE "
     "genre, music_maker, artist, band, part_of, song, playlist, made_by RESTART IDENTITY CASCADE;\n")
 
 
@@ -38,7 +38,7 @@ with open("synthetic_seed.sql", "w", encoding="utf-8") as f:
         )
 
         #Generate Arist table
-        if( i <= NUM_MAKERS - NUM_BANDS):
+        if i < NUM_MAKERS - NUM_BANDS:
             birth_date = (
                 date(1950, 1, 1)
                 + timedelta(days=random.randint(0, 20000))

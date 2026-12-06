@@ -37,6 +37,28 @@ This starts three containers:
 - pgAdmin4
 - ASP/NET Core MVC (.NET 10)
 
+## Sample data and demo login
+On a fresh database the containers load the schema, 300 sample songs with artists and bands, five sample users with playlists, and sample playlist songs and likes automatically. The files run in this order:
+1. database/init.sql (tables, trigger and view)
+2. database/seed.sql (genres, artists, bands, songs)
+3. database/users_playlist_analytics/data.sql (users and playlists)
+4. database/playlist_song_liked_song/data.sql (playlist songs and likes)
+
+Demo logins for the web app (andrew@asu.edu already has three sample playlists):
+
+| Email | Password |
+|-------|----------|
+| andrew@asu.edu | Guest1234 |
+| guest@asu.edu | Guest1234 |
+
+The initialization files only run when the database volume is first created. To reload everything from scratch (this deletes local data):
+```
+docker compose down -v
+docker compose up --build -d
+```
+
+To regenerate the song data, run `python3 database/data.py`. It writes database/synthetic_seed.sql. Remove its TRUNCATE line and save it as database/seed.sql.
+
 ## Step 3
 Verify containers
 ```
