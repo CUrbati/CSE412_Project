@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 namespace musliquary.Models;
 
 public class RegisterViewModel
@@ -26,4 +27,15 @@ public class LoginViewModel
     [Required]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
+}
+public class ProfileViewModel
+{
+    [StringLength(100)]
+    public string? FirstName { get; set; }
+    [StringLength(100)]
+    public string? LastName { get; set; }
+    [StringLength(36)]
+    public string? FavoriteGenre { get; set; }
+    [BindNever]
+    public List<SelectListItem> Genres { get; set; } = new();
 }
