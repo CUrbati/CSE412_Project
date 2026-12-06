@@ -112,3 +112,7 @@ SELECT p.playlist_id, p.uid, p.name, p.description, p.created_at,
 FROM playlist p
 LEFT JOIN playlist_song ps ON ps.playlist_id = p.playlist_id
 GROUP BY p.playlist_id, p.uid, p.name, p.description, p.created_at;
+
+CREATE OR REPLACE VIEW v_user_playlist_songs AS 
+SELECT p.uid, p.playlist_id, s.rid, s.gid, s.country 
+FROM playlist p JOIN playlist_song ps ON p.playlist_id = ps.playlist_id JOIN song s ON ps.rid = s.rid;
