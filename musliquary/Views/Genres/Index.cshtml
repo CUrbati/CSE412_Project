@@ -1,0 +1,30 @@
+@model musliquary.Models.GenresViewModel
+@{
+    ViewData["Title"] = "Genres";
+}
+
+<h1>Genres</h1>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search genres" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+<table class="table w-auto">
+    <thead>
+        <tr><th>Genre</th><th>Songs</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var g in Model.Genres)
+    {
+        <tr>
+            <td><a asp-action="Details" asp-route-id="@g.Gid">@g.Gid</a></td>
+            <td>@g.SongCount</td>
+        </tr>
+    }
+    </tbody>
+</table>

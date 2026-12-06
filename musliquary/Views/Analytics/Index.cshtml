@@ -1,0 +1,47 @@
+@model musliquary.Models.AnalyticsViewModel
+@{
+    ViewData["Title"] = "Analytics";
+}
+
+<h1>My Analytics</h1>
+
+<table class="table w-auto">
+    <tbody>
+        <tr><th>Playlists</th><td>@Model.Playlists</td></tr>
+        <tr><th>Songs in playlists</th><td>@Model.PlaylistSongs</td></tr>
+        <tr><th>Liked songs</th><td>@Model.LikedSongs</td></tr>
+    </tbody>
+</table>
+
+<h2 class="h4">Most liked artists</h2>
+@if (Model.TopArtists.Count == 0)
+{
+    <p>Like some songs to see your top artists.</p>
+}
+else
+{
+    <table class="table w-auto">
+        <thead>
+            <tr><th>Artist</th><th>Likes</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model.TopArtists)
+        {
+            <tr><td>@a.Name</td><td>@a.Likes</td></tr>
+        }
+        </tbody>
+    </table>
+}
+
+<h2 class="h4">Saved summary</h2>
+<table class="table w-auto">
+    <tbody>
+        <tr><th>Top genre</th><td>@(Model.TopGenre ?? "not set")</td></tr>
+        <tr><th>Top country</th><td>@(Model.TopLocation ?? "not set")</td></tr>
+        <tr><th>Last updated</th><td>@(Model.UpdatedAt?.ToString("yyyy-MM-dd HH:mm") ?? "never")</td></tr>
+    </tbody>
+</table>
+
+<form asp-action="Refresh" method="post">
+    <button type="submit" class="btn btn-primary">Update my summary</button>
+</form>

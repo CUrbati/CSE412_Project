@@ -1,0 +1,39 @@
+@model musliquary.Models.MakersViewModel
+@{
+    ViewData["Title"] = "Artists and Bands";
+}
+
+<h1>Artists and Bands</h1>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search by name" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Create" class="btn btn-outline-primary">Add new</a>
+    </div>
+</form>
+
+<table class="table">
+    <thead>
+        <tr><th>Name</th><th>Type</th><th>Country</th><th>Songs</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach (var m in Model.Makers)
+    {
+        <tr>
+            <td><a asp-action="Details" asp-route-id="@m.Mid">@m.Name</a></td>
+            <td>@m.Type</td>
+            <td>@m.Country</td>
+            <td>@m.SongCount</td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@m.Mid" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <form asp-action="Delete" asp-route-id="@m.Mid" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
