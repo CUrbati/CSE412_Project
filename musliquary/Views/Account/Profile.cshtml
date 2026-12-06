@@ -1,0 +1,21 @@
+@model ProfileViewModel
+@{ ViewData["Title"] = "My Profile"; }
+<h1>My Profile</h1>
+@if (TempData["Success"] != null)
+{
+    <p class="text-success">@TempData["Success"]</p>
+}
+<form asp-action="Profile" method="post">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label>Email</label>
+    <input value="@User.Identity?.Name" class="form-control mb-3" readonly />
+    <label asp-for="FirstName">First Name</label>
+    <input asp-for="FirstName" class="form-control mb-3" />
+    <label asp-for="LastName">Last Name</label>
+    <input asp-for="LastName" class="form-control mb-3" />
+    <label asp-for="FavoriteGenre">Favorite Genre</label>
+    <select asp-for="FavoriteGenre" asp-items="Model.Genres" class="form-select mb-3">
+        <option value="">Select a genre</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Save Profile</button>
+</form>   
