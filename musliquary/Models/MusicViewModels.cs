@@ -84,6 +84,8 @@ public class AnalyticsViewModel
     public string? TopGenre { get; set; }
     public string? TopLocation { get; set; }
     public DateTime? UpdatedAt { get; set; }
+}
+
 /// <summary>
 /// Represents an artist or band in the music database.
 /// </summary>
