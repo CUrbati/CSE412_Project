@@ -64,7 +64,11 @@ CREATE TABLE IF NOT EXISTS made_by (
 CREATE TABLE IF NOT EXISTS users (
     uid      SERIAL       PRIMARY KEY,
     email    VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL
+    password VARCHAR(255) NOT NULL,
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+    favorite_genre_gid VARCHAR(36),
+    FOREIGN KEY (favorite_genre_gid) REFERENCES genre(gid) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS playlist (
@@ -113,6 +117,3 @@ FROM playlist p
 LEFT JOIN playlist_song ps ON ps.playlist_id = p.playlist_id
 GROUP BY p.playlist_id, p.uid, p.name, p.description, p.created_at;
 
-CREATE OR REPLACE VIEW v_user_playlist_songs AS 
-SELECT p.uid, p.playlist_id, s.rid, s.gid, s.country 
-FROM playlist p JOIN playlist_song ps ON p.playlist_id = ps.playlist_id JOIN song s ON ps.rid = s.rid;
