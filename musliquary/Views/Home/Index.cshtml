@@ -1,8 +1,26 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model musliquary.Models.HomeViewModel
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="py-4">
+    <h1 class="display-5">MusLiquary</h1>
+    <p class="lead">Browse songs, artists, bands and genres, build your own playlists, and see what you like.</p>
+
+    <div class="row my-4">
+        <div class="col-auto"><strong>@Model.Songs</strong> songs</div>
+        <div class="col-auto"><strong>@Model.Makers</strong> artists and bands</div>
+        <div class="col-auto"><strong>@Model.Genres</strong> genres</div>
+    </div>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a asp-controller="Songs" asp-action="Index" class="btn btn-primary">Browse songs</a>
+        <a asp-controller="Playlists" asp-action="Index" class="btn btn-outline-primary">My playlists</a>
+    }
+    else
+    {
+        <a asp-controller="Account" asp-action="Login" class="btn btn-primary">Login</a>
+        <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary">Register</a>
+    }
 </div>

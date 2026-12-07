@@ -5,23 +5,31 @@
 
 <h1>Songs</h1>
 
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+
 <form asp-action="Index" method="get" class="row g-2 mb-3">
     <div class="col-auto">
-        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search ISRC or artist" />
+        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search title, ISRC or artist" />
     </div>
     <div class="col-auto">
         <button type="submit" class="btn btn-primary">Search</button>
     </div>
 </form>
 
+<p>Showing @(Model.Songs.Count) of @Model.TotalCount songs</p>
+
 <table class="table">
     <thead>
-        <tr><th>ISRC</th><th>Artist(s)</th><th>Country</th><th>Like</th><th>Add to playlist</th></tr>
+        <tr><th>Title</th><th>ISRC</th><th>Artist(s)</th><th>Country</th><th>Like</th><th>Add to playlist</th></tr>
     </thead>
     <tbody>
     @foreach (var s in Model.Songs)
     {
         <tr>
+            <td>@s.Title</td>
             <td>@s.Isrc</td>
             <td>@s.Artists</td>
             <td>@s.Country</td>
@@ -29,6 +37,7 @@
                 <form asp-action="@(s.Liked ? "Unlike" : "Like")" method="post">
                     <input type="hidden" name="rid" value="@s.Rid" />
                     <input type="hidden" name="q" value="@Model.Query" />
+                    <input type="hidden" name="page" value="@Model.Page" />
                     <button type="submit" class="btn btn-sm @(s.Liked ? "btn-danger" : "btn-outline-danger")">@(s.Liked ? "Unlike" : "Like")</button>
                 </form>
             </td>
@@ -42,6 +51,7 @@
                     <form asp-action="AddToPlaylist" method="post" class="d-flex gap-1">
                         <input type="hidden" name="rid" value="@s.Rid" />
                         <input type="hidden" name="q" value="@Model.Query" />
+                    <input type="hidden" name="page" value="@Model.Page" />
                         <select name="playlistId" class="form-select form-select-sm">
                             @foreach (var p in Model.Playlists)
                             {
@@ -56,3 +66,18 @@
     }
     </tbody>
 </table>
+
+@{
+    var lastPage = (int)Math.Max(1, Math.Ceiling(Model.TotalCount / (double)Model.PageSize));
+}
+<nav>
+    @if (Model.Page > 1)
+    {
+        <a asp-action="Index" asp-route-q="@Model.Query" asp-route-page="@(Model.Page - 1)" class="btn btn-outline-secondary">Previous</a>
+    }
+    <span class="mx-2">Page @Model.Page of @lastPage</span>
+    @if (Model.Page < lastPage)
+    {
+        <a asp-action="Index" asp-route-q="@Model.Query" asp-route-page="@(Model.Page + 1)" class="btn btn-outline-secondary">Next</a>
+    }
+</nav>

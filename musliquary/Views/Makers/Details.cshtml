@@ -45,12 +45,12 @@ else
 {
     <table class="table w-auto">
         <thead>
-            <tr><th>ISRC</th><th>Country</th></tr>
+            <tr><th>Title</th><th>ISRC</th><th>Country</th></tr>
         </thead>
         <tbody>
         @foreach (var s in Model.Songs)
         {
-            <tr><td>@s.Isrc</td><td>@s.Country</td></tr>
+            <tr><td>@s.Title</td><td>@s.Isrc</td><td>@s.Country</td></tr>
         }
         </tbody>
     </table>

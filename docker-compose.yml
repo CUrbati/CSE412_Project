@@ -19,7 +19,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
   #    - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
-  #    - ./database/users_playlist_analytics/data.sql:/docker-entrypoint-initdb.d/03_users.sql:ro
+      - ./database/users_playlist_analytics/data.sql:/docker-entrypoint-initdb.d/03_users.sql:ro
   #    - ./database/playlist_song_liked_song/data.sql:/docker-entrypoint-initdb.d/04_playlist_songs.sql:ro
     
     healthcheck:

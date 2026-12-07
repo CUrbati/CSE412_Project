@@ -55,7 +55,8 @@ public class AnalyticsController : Controller
         }
 
         await using (var cmd = new NpgsqlCommand(
-            "SELECT top_genre_gid, top_location, updated_at FROM analytics WHERE uid = @uid", conn))
+            "SELECT COALESCE(g.name, a.top_genre_gid), a.top_location, a.updated_at " +
+            "FROM analytics a LEFT JOIN genre g ON g.gid = a.top_genre_gid WHERE a.uid = @uid", conn))
         {
             cmd.Parameters.AddWithValue("uid", UserId);
             await using var reader = await cmd.ExecuteReaderAsync();

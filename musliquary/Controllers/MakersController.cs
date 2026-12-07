@@ -40,7 +40,7 @@ public class MakersController : Controller
             {
                 Mid = reader.GetString(0),
                 Name = reader.GetString(1),
-                Country = reader.GetString(2),
+                Country = reader.IsDBNull(2) ? "" : reader.GetString(2),
                 Type = reader.GetString(3),
                 SongCount = reader.GetInt64(4)
             });
@@ -74,9 +74,9 @@ public class MakersController : Controller
         }
 
         await using (var cmd = new NpgsqlCommand(
-            "SELECT s.rid, COALESCE(s.isrc, '(no ISRC)'), COALESCE(s.country, '') " +
+            "SELECT s.rid, COALESCE(s.name, '(untitled)'), COALESCE(s.isrc, '(no ISRC)'), COALESCE(s.country, '') " +
             "FROM made_by mb JOIN song s ON s.rid = mb.rid " +
-            "WHERE mb.maker_mid = @id ORDER BY s.isrc NULLS LAST LIMIT 100", conn))
+            "WHERE mb.maker_mid = @id ORDER BY s.name NULLS LAST, s.isrc NULLS LAST LIMIT 100", conn))
         {
             cmd.Parameters.AddWithValue("id", id);
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -85,8 +85,9 @@ public class MakersController : Controller
                 details.Songs.Add(new MakerSong
                 {
                     Rid = reader.GetString(0),
-                    Isrc = reader.GetString(1),
-                    Country = reader.GetString(2)
+                    Title = reader.GetString(1),
+                    Isrc = reader.GetString(2),
+                    Country = reader.GetString(3)
                 });
             }
         }
@@ -118,7 +119,7 @@ public class MakersController : Controller
         {
             cmd.Parameters.AddWithValue("mid", mid);
             cmd.Parameters.AddWithValue("name", model.Name.Trim());
-            cmd.Parameters.AddWithValue("country", model.Country.Trim());
+            cmd.Parameters.Add(new NpgsqlParameter("country", NpgsqlDbType.Varchar) { Value = string.IsNullOrWhiteSpace(model.Country) ? DBNull.Value : model.Country.Trim() });
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -182,7 +183,7 @@ public class MakersController : Controller
             "UPDATE music_maker SET name = @name, country = @country WHERE mid = @mid", conn, tx))
         {
             cmd.Parameters.AddWithValue("name", model.Name.Trim());
-            cmd.Parameters.AddWithValue("country", model.Country.Trim());
+            cmd.Parameters.Add(new NpgsqlParameter("country", NpgsqlDbType.Varchar) { Value = string.IsNullOrWhiteSpace(model.Country) ? DBNull.Value : model.Country.Trim() });
             cmd.Parameters.AddWithValue("mid", model.Mid);
             var rows = await cmd.ExecuteNonQueryAsync();
             if (rows == 0)
@@ -246,7 +247,7 @@ public class MakersController : Controller
         {
             Mid = id,
             Name = reader.GetString(0),
-            Country = reader.GetString(1),
+            Country = reader.IsDBNull(1) ? "" : reader.GetString(1),
             Type = isBand ? "Band" : "Artist",
             Gender = reader.IsDBNull(4) ? null : reader.GetString(4)
         };
