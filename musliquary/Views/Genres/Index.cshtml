@@ -22,7 +22,7 @@
     @foreach (var g in Model.Genres)
     {
         <tr>
-            <td><a asp-action="Details" asp-route-id="@g.Gid">@g.Gid</a></td>
+            <td><a asp-action="Details" asp-route-id="@g.Gid">@g.Name</a></td>
             <td>@g.SongCount</td>
         </tr>
     }

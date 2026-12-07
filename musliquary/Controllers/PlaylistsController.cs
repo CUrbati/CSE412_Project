@@ -174,14 +174,14 @@ public class PlaylistsController : Controller
         }
 
         await using (var cmd = new NpgsqlCommand(
-            "SELECT ps.rid, ps.position, COALESCE(s.isrc, '(no ISRC)'), " +
+            "SELECT ps.rid, ps.position, COALESCE(s.name, '(untitled)'), COALESCE(s.isrc, '(no ISRC)'), " +
             "COALESCE(string_agg(m.name, ', ' ORDER BY m.name), '') " +
             "FROM playlist_song ps " +
             "JOIN song s ON s.rid = ps.rid " +
             "LEFT JOIN made_by mb ON mb.rid = s.rid " +
             "LEFT JOIN music_maker m ON m.mid = mb.maker_mid " +
             "WHERE ps.playlist_id = @id " +
-            "GROUP BY ps.rid, ps.position, s.isrc ORDER BY ps.position", conn))
+            "GROUP BY ps.rid, ps.position, s.name, s.isrc ORDER BY ps.position", conn))
         {
             cmd.Parameters.AddWithValue("id", id);
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -191,8 +191,9 @@ public class PlaylistsController : Controller
                 {
                     Rid = reader.GetString(0),
                     Position = reader.GetInt32(1),
-                    Isrc = reader.GetString(2),
-                    Artists = reader.GetString(3)
+                    Title = reader.GetString(2),
+                    Isrc = reader.GetString(3),
+                    Artists = reader.GetString(4)
                 });
             }
         }

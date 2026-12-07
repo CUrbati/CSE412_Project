@@ -28,6 +28,7 @@ public class PlaylistSongRow
 {
     public string Rid { get; set; } = "";
     public int Position { get; set; }
+    public string Title { get; set; } = "";
     public string Isrc { get; set; } = "";
     public string Artists { get; set; } = "";
 }
@@ -48,6 +49,7 @@ public class SongRow
     [JsonPropertyName("isrcs")]
     public List<string> IsrcList {get; set;} = new();
 
+    public string Title { get; set; } = "";
     public string Isrc { get; set; } = "";
 
 
@@ -65,6 +67,9 @@ public class PlaylistOption
 public class SongsViewModel
 {
     public string Query { get; set; } = "";
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 50;
+    public long TotalCount { get; set; }
     public List<SongRow> Songs { get; set; } = new();
     public List<PlaylistOption> Playlists { get; set; } = new();
 }

@@ -24,8 +24,8 @@ public class MakerForm
     [Required, StringLength(255)]
     public string Name { get; set; } = "";
 
-    [Required, StringLength(255)]
-    public string Country { get; set; } = "";
+    [StringLength(255)]
+    public string? Country { get; set; }
 
     [Required]
     public string Type { get; set; } = "Artist";
@@ -46,6 +46,7 @@ public class RelatedMaker
 public class MakerSong
 {
     public string Rid { get; set; } = "";
+    public string Title { get; set; } = "";
     public string Isrc { get; set; } = "";
     public string Country { get; set; } = "";
 }
@@ -65,6 +66,7 @@ public class MakerDetails
 public class GenreRow
 {
     public string Gid { get; set; } = "";
+    public string Name { get; set; } = "";
     public long SongCount { get; set; }
 }
 
@@ -76,6 +78,7 @@ public class GenresViewModel
 
 public class GenreSongRow
 {
+    public string Title { get; set; } = "";
     public string Isrc { get; set; } = "";
     public string Country { get; set; } = "";
     public string Artists { get; set; } = "";
@@ -84,6 +87,7 @@ public class GenreSongRow
 public class GenreDetails
 {
     public string Gid { get; set; } = "";
+    public string Name { get; set; } = "";
     public long SongCount { get; set; }
     public List<GenreSongRow> Songs { get; set; } = new();
 }
