@@ -466,6 +466,9 @@ public class MusicBrainz
                 .Value = (object?)maker.date ?? DBNull.Value;
 
             await bandCommand.ExecuteNonQueryAsync();
+            await txn.CommitAsync();
+
+            await createPartOfRelation(maker.mid);
         }
         else
         {
@@ -485,7 +488,7 @@ public class MusicBrainz
             .Value = (object?)maker.mid;
 
             artistCommand.Parameters.Add("gender", NpgsqlDbType.Varchar)
-            .Value = (object?)maker.gender;
+            .Value = (object?)maker.gender ?? DBNull.Value;
 
             using JsonDocument doc = JsonDocument.Parse(json_data);
 
@@ -503,11 +506,133 @@ public class MusicBrainz
                 .Value = (object?)maker.date ?? DBNull.Value;
 
             await artistCommand.ExecuteNonQueryAsync();
+            await txn.CommitAsync();
         }
 
-        await txn.CommitAsync();
     }
 
+
+    public async Task createPartOfRelation(string mid)
+    {
+
+        string url = $"https://musicbrainz.org/ws/2/artist/{mid}?inc=artist-rels&fmt=json";
+
+        using HttpClient client = new HttpClient();
+
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "CSE412MusicApp/1.0 (curbati@asu.edu)");
+
+        client.Timeout = TimeSpan.FromSeconds(30);
+
+        const int retireAmount = 5;
+
+        int attempts = 0;
+
+        string json_data = "";
+
+        for (int attempt = 1; attempt <= retireAmount; attempt++)
+        {
+            try
+            {
+                using var response = await client.GetAsync(url);
+
+                Console.WriteLine($"Status: {response.StatusCode}");
+                Console.WriteLine($"Content: {response.Content.Headers.ContentType}");
+
+                json_data= await response.Content.ReadAsStringAsync();
+
+                Console.WriteLine(json_data);
+
+                response.EnsureSuccessStatusCode();
+
+                break;
+
+
+            }catch(HttpRequestException ex)
+                when (ex.StatusCode != HttpStatusCode.Accepted
+                    && attempt < retireAmount)
+            {
+                
+                Console.WriteLine("MusicBrainz is failing");
+
+                await Task.Delay(5000);
+
+
+            }
+
+        }
+        
+        if(attempts >= 4)
+        {
+            
+            Console.WriteLine("MusicBrainz hates us");
+            return;
+
+        }
+
+        using var doc = JsonDocument.Parse(json_data);
+
+        var rel = doc.RootElement
+            .GetProperty("relations")
+            .Deserialize<List<BandDot>>() ?? new();
+
+        await using var connection = db.CreateConnection();
+
+        await connection.OpenAsync();
+
+        foreach(var obj in rel)
+        {
+            
+            if(obj.type != "member of band")
+                continue;
+
+            if(obj.direction != "backward")
+                continue;
+
+            if(obj.artist == null)
+                continue;
+
+            MiniArtist mini = new();
+
+            mini.Mid = obj.artist.id;
+
+            await insertAristsOrBand(mini);
+
+
+            string sqlMakereal = 
+            """
+            INSERT INTO part_of (begin_date, end_date, band_mid, artist_mid)
+            VALUES (@begin_date, @end_date, @band_mid, @artist_mid)
+            ON CONFLICT (band_mid, artist_mid) DO NOTHING;
+                    
+            """;
+            
+            await using var partCommand = 
+                new NpgsqlCommand(sqlMakereal, connection);
+
+            partCommand.Parameters.Add("begin_date", NpgsqlDbType.Varchar)
+            .Value = (object?) obj.begin ?? DBNull.Value;
+
+            partCommand.Parameters.Add("end_date", NpgsqlDbType.Varchar)
+            .Value = (object?) obj.end ?? DBNull.Value;
+
+            partCommand.Parameters.Add("band_mid", NpgsqlDbType.Varchar)
+            .Value = (object?) mid;
+
+            partCommand.Parameters.Add("artist_mid", NpgsqlDbType.Varchar)
+            .Value = (object?) mini.Mid;
+
+            await partCommand.ExecuteNonQueryAsync();
+            
+
+        }
+
+
+
+        //Help api fail less.
+        await Task.Delay(1000);
+
+    }
 
     ///Seeds the database with top 100 songs from ListenBrainz API
     /// https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-recordings
@@ -524,9 +649,6 @@ public class MusicBrainz
 
         long result = Convert.ToInt64(await command.ExecuteScalarAsync());
 
-        await fillInMadeBy("a74b1b7f-71a5-4011-9441-d0b5e4122711", "3752b128-1333-4144-b394-9cf34c16125c");
-
-
         if(result >= 50)
         {
             Console.WriteLine("We got top 50 already");
@@ -535,7 +657,11 @@ public class MusicBrainz
 
         using HttpClient client = new HttpClient();
 
-        string apiUrl = "https://api.listenbrainz.org/1/stats/sitewide/artists?range=all_time&count=50";
+        //Turn this up or down to pull more artists and bands.
+        //The api is slow, you have been warned.
+        int limit = 10;
+
+        string apiUrl = $"https://api.listenbrainz.org/1/stats/sitewide/artists?range=all_time&count={limit}";
 
         client.DefaultRequestHeaders.UserAgent.ParseAdd(
             "CSE412MusicApp/1.0 (curbati@asu.edu)");

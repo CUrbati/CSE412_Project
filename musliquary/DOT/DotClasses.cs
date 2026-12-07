@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Npgsql.Replication.PgOutput.Messages;
 public class MiniArtist
 {
     [JsonPropertyName("artist_mbid")]
@@ -14,6 +15,22 @@ public class TagDot
     public string name {get; set;} = "";
     public int count {get; set;}
 
+}
+
+public class BandDot
+{
+    public string type {get; set;} = "";
+    public string direction {get; set;} = "";
+    public string? begin{get; set;}
+    public string? end{get; set;}
+    public RelationDot? artist {get; set;}
+
+}
+
+public class RelationDot
+{
+    public string id {get; set;} = "";
+    public string name {get; set;} = "";
 }
 
 public class SongDot
